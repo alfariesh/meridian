@@ -1,0 +1,411 @@
+/* The unwrapped story: a column of text on the left, the planet on the right. */
+
+.recap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(47em, 50vw);
+  display: flex;
+  flex-direction: column;
+  padding: var(--edge);
+  padding-right: 2em;
+  outline: none;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    rgba(4, 6, 11, 0.94) 0%,
+    rgba(4, 6, 11, 0.8) 62%,
+    rgba(4, 6, 11, 0) 100%
+  );
+  animation: recap-in 0.9s var(--ease) both;
+}
+
+@keyframes recap-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.recap-top {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+
+.recap-progress {
+  flex: 1;
+  display: flex;
+  gap: 0.35em;
+}
+
+.recap-progress li {
+  flex: 1;
+}
+
+.segment {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 1.6em;
+  cursor: pointer;
+}
+
+/* The visible bar is thin; the button around it is tall enough to press. */
+.segment::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background 0.2s;
+}
+
+.segment:hover::before {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.segment.is-done::before {
+  background: var(--ink);
+}
+
+.segment-fill {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  width: 100%;
+  border-radius: 3px;
+  background: var(--ink);
+  transform-origin: left;
+  animation: segment linear forwards;
+}
+
+@keyframes segment {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ----------------------------------------------------------------- chapter */
+
+.chapter {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15em;
+  padding: 1.5em 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+/* Centered when it fits, scrollable from the top when it does not. */
+.chapter > :first-child {
+  margin-top: auto;
+}
+
+.chapter > :last-child {
+  margin-bottom: auto;
+}
+
+.chapter > * {
+  animation: chapter-in 0.9s var(--ease) both;
+}
+
+.chapter > *:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.chapter > *:nth-child(3) {
+  animation-delay: 0.26s;
+}
+
+.chapter > *:nth-child(4) {
+  animation-delay: 0.42s;
+}
+
+.chapter > *:nth-child(5) {
+  animation-delay: 0.58s;
+}
+
+.chapter > *:nth-child(n + 6) {
+  animation-delay: 0.74s;
+}
+
+@keyframes chapter-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.9em);
+    filter: blur(6px);
+  }
+}
+
+.chapter-eyebrow {
+  color: #ffe6ad;
+}
+
+.chapter-headline {
+  font-size: clamp(3em, 5.6vw, 6.4em);
+  text-wrap: balance;
+}
+
+.chapter-closing {
+  font-size: clamp(2.6em, 4.6vw, 5.2em);
+}
+
+.chapter-title {
+  font-size: clamp(2.5em, 4.2vw, 4.6em);
+  text-wrap: balance;
+}
+
+.chapter-title em {
+  color: var(--ink-2);
+}
+
+.chapter-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1em 0.35em;
+}
+
+/* A short line with a dot at each end: the two divisions, joined. */
+.pair-join {
+  position: relative;
+  width: 1.1em;
+  height: 2px;
+  background: var(--ink-3);
+  flex: none;
+}
+
+.pair-join::before,
+.pair-join::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 0.14em;
+  height: 0.14em;
+  margin-top: -0.07em;
+  border-radius: 50%;
+  background: var(--ink-2);
+}
+
+.pair-join::before {
+  left: -0.07em;
+}
+
+.pair-join::after {
+  right: -0.07em;
+}
+
+.chapter-text {
+  max-width: 31em;
+  font-size: 1.3em;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.chapter-stat {
+  font-family: var(--mono);
+  font-size: 0.82em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.chapter-stat-kudos,
+.chapter-stat-bright {
+  color: var(--kudos);
+}
+
+.chapter-stat-friction,
+.chapter-stat-tense {
+  color: var(--friction);
+}
+
+.chapter-stat-promise,
+.chapter-stat-mixed {
+  color: var(--promise);
+}
+
+.chapter-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2em 3em;
+  margin: 0.6em 0 0;
+}
+
+.chapter-figures div {
+  display: grid;
+  gap: 0.3em;
+}
+
+.chapter-figures dd {
+  margin: 0;
+  font-size: 4.2em;
+  line-height: 0.9;
+}
+
+.chapter-figures dt {
+  grid-row: 2;
+  max-width: 11em;
+  font-size: 0.85em;
+  color: var(--ink-3);
+}
+
+.chapter .quote {
+  max-width: 34em;
+  font-size: 1em;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.chapter .quote blockquote {
+  font-size: 1.45em;
+}
+
+.chapter .quote-large blockquote {
+  font-size: 1.75em;
+}
+
+.chapter-quotes {
+  display: grid;
+  gap: 0.7em;
+}
+
+.chapter-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.95em;
+  color: var(--ink-3);
+}
+
+.missing-chip {
+  padding: 0.2em 0.75em;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 0.9em;
+}
+
+.commitments {
+  display: grid;
+  gap: 0.9em;
+  max-width: 36em;
+  counter-reset: commitment;
+}
+
+.commitment {
+  display: grid;
+  gap: 0.3em;
+  padding: 0.95em 1.2em 1em;
+  border-radius: var(--radius-m);
+  border: 1px solid rgba(255, 209, 102, 0.28);
+  background: linear-gradient(120deg, rgba(255, 209, 102, 0.09), rgba(255, 209, 102, 0.02));
+}
+
+.commitment .route {
+  font-size: 0.85em;
+}
+
+.commitment-action {
+  font-family: var(--serif);
+  font-size: 1.55em;
+  line-height: 1.2;
+  text-wrap: pretty;
+}
+
+.commitment-because {
+  font-size: 0.9em;
+  color: var(--ink-3);
+}
+
+.recap-end {
+  display: grid;
+  gap: 1em;
+  margin-top: 0.8em;
+}
+
+.recap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+}
+
+.recap-source {
+  max-width: 36em;
+  font-size: 0.82em;
+  color: var(--ink-3);
+}
+
+.recap-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+.recap-count {
+  margin-left: 0.8em;
+  font-size: 0.8em;
+  color: var(--ink-3);
+}
+
+/* Upright screens: the planet on top, the story below it. */
+@media (max-width: 900px), (max-aspect-ratio: 20 / 21) {
+  .recap {
+    top: 36%;
+    width: 100%;
+    padding: 0.8em var(--edge) calc(0.8em + env(safe-area-inset-bottom));
+    background: linear-gradient(
+      180deg,
+      rgba(4, 6, 11, 0) 0%,
+      rgba(4, 6, 11, 0.9) 12%,
+      rgba(4, 6, 11, 0.97) 100%
+    );
+  }
+
+  .chapter {
+    gap: 0.85em;
+    padding: 1em 0;
+  }
+
+  .chapter > :first-child {
+    margin-top: 0;
+  }
+
+  .chapter-headline {
+    font-size: 2.7em;
+  }
+
+  .chapter-title,
+  .chapter-closing {
+    font-size: 2.2em;
+  }
+
+  .chapter-text {
+    font-size: 1.1em;
+  }
+
+  .chapter-figures dd {
+    font-size: 2.8em;
+  }
+
+  .chapter .quote blockquote,
+  .chapter .quote-large blockquote {
+    font-size: 1.25em;
+  }
+
+  .commitment-action {
+    font-size: 1.25em;
+  }
+}

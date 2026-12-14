@@ -1,0 +1,440 @@
+/* The phone page, and the signal form it shares with the room's send sheet. */
+
+.join {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(52, 96, 190, 0.28), transparent 60%),
+    radial-gradient(80% 40% at 100% 100%, rgba(255, 209, 102, 0.07), transparent 70%), var(--bg);
+}
+
+.join-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+}
+
+.join-head .wordmark {
+  font-size: 1.25rem;
+}
+
+.join-code {
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  color: var(--ink-2);
+}
+
+.join-main {
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem calc(3rem + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 1.75rem;
+}
+
+.join-intro {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.join-title {
+  font-size: clamp(2.4rem, 11vw, 3.6rem);
+}
+
+.join-lede {
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.join-loading,
+.join-problem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 4rem 0;
+  color: var(--ink-2);
+}
+
+.join-loading {
+  flex-direction: row;
+  justify-content: center;
+}
+
+.join-foot {
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.join-foot a {
+  color: var(--ink-3);
+  text-underline-offset: 3px;
+}
+
+.join-foot a:hover {
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------ signal form */
+
+.signal-form {
+  display: grid;
+  gap: 1.6rem;
+}
+
+.choice {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.choice legend,
+.signal-form .field > label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.choice legend {
+  margin-bottom: 0.7rem;
+}
+
+.step-tag {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.optional {
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  font-size: 0.95rem;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background 0.18s var(--ease),
+    border-color 0.18s var(--ease),
+    color 0.18s,
+    opacity 0.18s;
+}
+
+.chip input,
+.kind-card input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--line-strong);
+}
+
+.chip:has(input:checked) {
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+  border-color: var(--c);
+  color: #fff;
+}
+
+.chip:has(input:focus-visible),
+.kind-card:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.chip.is-self {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.chip.is-self input {
+  cursor: not-allowed;
+}
+
+.kind-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.kind-card {
+  --k: var(--kudos);
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  padding: 1rem 0.85rem 0.9rem;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--line);
+  background: var(--field);
+  cursor: pointer;
+  transition:
+    background 0.18s var(--ease),
+    border-color 0.18s var(--ease);
+}
+
+.kind-card-friction {
+  --k: var(--friction);
+}
+
+.kind-card-promise {
+  --k: var(--promise);
+}
+
+.kind-card .kind-line {
+  width: 2.2rem;
+  margin-bottom: 0.45rem;
+}
+
+.kind-card strong {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.kind-card small {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+
+.kind-card:hover {
+  border-color: var(--line-strong);
+}
+
+.kind-card:has(input:checked) {
+  background: color-mix(in srgb, var(--k) 13%, transparent);
+  border-color: var(--k);
+}
+
+.kind-card:has(input:checked) small {
+  color: var(--ink-2);
+}
+
+.field-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
+.field-foot .is-over {
+  color: var(--friction);
+}
+
+.signal-submit {
+  width: 100%;
+  min-height: 3.4rem;
+  font-size: 1.05rem;
+}
+
+.signal-submit[aria-disabled="true"]:not([disabled]) {
+  opacity: 0.55;
+}
+
+/* ------------------------------------------------------------------ quotes */
+
+.quote {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1.1rem 1.2rem 1.15rem;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  text-align: left;
+}
+
+.quote-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.route {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em;
+  font-weight: 600;
+}
+
+.route svg {
+  color: var(--ink-3);
+}
+
+.kind-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18em 0.65em;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.68em;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+}
+
+.kind-tag-kudos {
+  color: var(--kudos);
+}
+
+.kind-tag-friction {
+  color: var(--friction);
+}
+
+.kind-tag-promise {
+  color: var(--promise);
+}
+
+.quote blockquote {
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+}
+
+.quote-author {
+  font-size: 0.85rem;
+  color: var(--ink-3);
+}
+
+.quote-author::before {
+  content: "— ";
+}
+
+/* -------------------------------------------------------------------- sent */
+
+.sent {
+  display: grid;
+  justify-items: center;
+  gap: 1.1rem;
+  padding: 1rem 0 0.5rem;
+  text-align: center;
+  outline: none;
+}
+
+.sent .quote {
+  width: 100%;
+}
+
+.sent-arc {
+  width: min(15rem, 70%);
+  overflow: visible;
+}
+
+.sent-arc-path[pathLength] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw-arc 0.9s var(--ease) 0.1s forwards;
+}
+
+.sent-arc-end,
+.sent-arc-check {
+  opacity: 0;
+  animation: pop-in 0.5s var(--ease) 0.85s forwards;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sent-arc-check {
+  animation-delay: 1s;
+}
+
+@keyframes draw-arc {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.sent-title {
+  font-size: clamp(2rem, 8vw, 2.8rem);
+}
+
+.sent-title em {
+  color: var(--ink-2);
+}
+
+.sent-hint,
+.sent-count {
+  font-size: 0.9rem;
+  color: var(--ink-3);
+}
+
+.sent-again {
+  width: 100%;
+  min-height: 3.2rem;
+}
+
+@media (max-width: 380px) {
+  .kind-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .kind-card {
+    grid-template-columns: 2.2rem 1fr;
+    column-gap: 0.9rem;
+    align-items: center;
+  }
+
+  .kind-card .kind-line {
+    grid-row: span 2;
+    margin: 0;
+  }
+}

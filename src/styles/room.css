@@ -1,0 +1,839 @@
+/* The shared screen. Sizes are in em so one rule scales from a laptop to a projector. */
+
+.room {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  /* Grows with the screen: 14px on a laptop, about 18px at 1080p, 30px at 4K. */
+  font-size: clamp(14px, 0.62vw + 0.55vh, 30px);
+  --edge: clamp(1rem, 2.2vw, 3.2em);
+}
+
+.room .globe-canvas {
+  touch-action: none;
+}
+
+.room-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 50%, transparent 55%, rgba(4, 6, 11, 0.55) 100%),
+    linear-gradient(
+      180deg,
+      rgba(4, 6, 11, 0.5) 0%,
+      transparent 22%,
+      transparent 74%,
+      rgba(4, 6, 11, 0.6) 100%
+    );
+}
+
+.room-head,
+.room-stats,
+.room-legend,
+.room-join,
+.room-bottom,
+.room-empty {
+  position: absolute;
+  transition:
+    opacity 0.6s var(--ease),
+    transform 0.6s var(--ease),
+    visibility 0.6s;
+}
+
+/* During the story everything but the planet steps back. */
+.room.is-recap .room-head,
+.room.is-recap .room-stats,
+.room.is-recap .room-legend,
+.room.is-recap .room-join,
+.room.is-recap .room-bottom,
+.room.is-recap .room-empty {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.room.is-recap .room-head,
+.room.is-recap .room-legend {
+  transform: translateX(-1.5em);
+}
+
+.room.is-recap .room-stats,
+.room.is-recap .room-join {
+  transform: translateX(1.5em);
+}
+
+.room.is-recap .room-bottom {
+  transform: translateY(1.5em);
+}
+
+/* -------------------------------------------------------------------- head */
+
+.room-head {
+  top: var(--edge);
+  left: var(--edge);
+  max-width: 34em;
+  display: grid;
+  gap: 0.55em;
+}
+
+.room-mark {
+  font-size: 1.15em;
+  color: var(--ink-2);
+  margin-bottom: 0.9em;
+  justify-self: start;
+}
+
+.room-mark:hover {
+  color: var(--ink);
+}
+
+.room .eyebrow {
+  font-size: 0.72em;
+}
+
+.room-org {
+  font-size: clamp(2.2em, 4.4vw, 4.6em);
+  text-wrap: balance;
+}
+
+.room-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-top: 0.3em;
+}
+
+.flag {
+  padding: 0.3em 0.8em;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(8, 11, 20, 0.6);
+  font-size: 0.74em;
+  color: var(--ink-2);
+}
+
+.flag-warn {
+  border-color: rgba(255, 209, 102, 0.45);
+  color: var(--promise);
+}
+
+button.flag:hover {
+  background: rgba(255, 209, 102, 0.12);
+}
+
+/* ------------------------------------------------------------------- stats */
+
+.room-stats {
+  top: var(--edge);
+  right: var(--edge);
+  display: grid;
+  gap: 1.1em;
+  justify-items: end;
+}
+
+.figures {
+  display: flex;
+  gap: 2.6em;
+  margin: 0;
+}
+
+.figure {
+  display: grid;
+  gap: 0.2em;
+  justify-items: end;
+}
+
+.figure dt {
+  font-family: var(--mono);
+  font-size: 0.72em;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.figure dd {
+  margin: 0;
+  font-size: 5em;
+  line-height: 0.9;
+  animation: figure-pop 0.7s var(--ease);
+}
+
+.figure dd small,
+.chapter-figures dd small {
+  font-size: 0.42em;
+  color: var(--ink-3);
+  margin-left: 0.08em;
+}
+
+@keyframes figure-pop {
+  from {
+    opacity: 0.2;
+    transform: translateY(0.12em);
+  }
+}
+
+.meter {
+  display: grid;
+  gap: 0.55em;
+  width: 17em;
+}
+
+.meter-bar {
+  display: flex;
+  gap: 3px;
+  height: 0.32em;
+}
+
+.meter-bar span {
+  flex-basis: 0;
+  min-width: 3px;
+  border-radius: 99px;
+  transition: flex-grow 0.8s var(--ease);
+}
+
+.meter-kudos {
+  background: var(--kudos);
+}
+
+.meter-friction {
+  background: var(--friction);
+}
+
+.meter-promise {
+  background: var(--promise);
+}
+
+.meter-legend {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1.1em;
+  font-size: 0.8em;
+  color: var(--ink-2);
+}
+
+.meter-legend .num {
+  font-weight: 500;
+}
+
+.meter-text-kudos .num {
+  color: var(--kudos);
+}
+
+.meter-text-friction .num {
+  color: var(--friction);
+}
+
+.meter-text-promise .num {
+  color: var(--promise);
+}
+
+/* ------------------------------------------------------------------ legend */
+
+.room-legend {
+  left: var(--edge);
+  bottom: var(--edge);
+  width: 17.5em;
+  display: grid;
+  gap: 0.7em;
+}
+
+.room-legend ul {
+  display: grid;
+  gap: 0.05em;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  width: 100%;
+  padding: 0.34em 0.6em;
+  margin-left: -0.6em;
+  border-radius: 0.6em;
+  text-align: left;
+  font-size: 0.95em;
+  color: var(--ink);
+  transition:
+    background 0.2s,
+    opacity 0.3s;
+}
+
+.legend-row:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.legend-row.is-on {
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+}
+
+.legend-row.is-off {
+  opacity: 0.4;
+}
+
+.legend-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legend-count {
+  font-size: 0.85em;
+  color: var(--ink-3);
+}
+
+.legend-kinds {
+  margin-top: 0.5em;
+  padding-top: 0.9em;
+  border-top: 1px solid var(--line);
+  gap: 0.5em !important;
+  font-size: 0.78em;
+  color: var(--ink-3);
+}
+
+.legend-kinds li {
+  display: grid;
+  grid-template-columns: 2.4em 1fr;
+  gap: 0.8em;
+  align-items: center;
+}
+
+.legend-kinds strong {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* -------------------------------------------------------------------- join */
+
+.room-join {
+  right: var(--edge);
+  bottom: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 1.1em;
+  padding: 0.9em 1.3em 0.9em 0.9em;
+}
+
+.qr {
+  width: 8.2em;
+  height: 8.2em;
+  padding: 0.6em;
+  border-radius: 0.9em;
+  background: #f4f0e8;
+  flex: none;
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.join-text {
+  display: grid;
+  gap: 0.25em;
+}
+
+.join-how {
+  font-size: 0.82em;
+  color: var(--ink-2);
+}
+
+.join-url {
+  font-family: var(--mono);
+  font-size: 0.78em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* Host and path on their own lines, so a long address never breaks mid-word. */
+.join-url span {
+  display: block;
+  white-space: nowrap;
+}
+
+.join-url:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.join-code-big {
+  margin-top: 0.25em;
+  font-size: 1.9em;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  line-height: 1;
+  color: #ffe6ad;
+}
+
+/* ------------------------------------------------------------------ bottom */
+
+.room-bottom {
+  left: 50%;
+  bottom: var(--edge);
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 0.8em;
+  width: min(42em, calc(100vw - 2 * var(--edge)));
+  pointer-events: none;
+}
+
+.room-bottom > * {
+  pointer-events: auto;
+}
+
+.room.is-recap .room-bottom {
+  transform: translate(-50%, 1.5em);
+}
+
+.toast-slot {
+  display: grid;
+  gap: 0.6em;
+  width: 100%;
+}
+
+.toast {
+  padding: 0.35em;
+  border-radius: 1.4em;
+  animation: toast-in 0.7s var(--ease);
+  box-shadow: 0 1.5em 4em -1em rgba(0, 0, 0, 0.8);
+}
+
+.toast .quote {
+  border: 0;
+  background: none;
+  padding: 0.9em 1.2em 1em;
+  font-size: 1em;
+}
+
+.toast .quote blockquote {
+  font-size: 1.55em;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.2em) scale(0.97);
+  }
+}
+
+.dock {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.5em;
+  border-radius: 999px;
+}
+
+.dock .btn {
+  font-size: 0.95em;
+}
+
+.dock .btn[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--ink);
+}
+
+.dock-divider {
+  width: 1px;
+  height: 1.6em;
+  margin: 0 0.2em;
+  background: var(--line-strong);
+}
+
+.dock-hint {
+  font-size: 0.8em;
+  color: var(--ink-3);
+  text-align: center;
+}
+
+/* Sits just above the dock, clear of the planet's continents. */
+.room-empty {
+  left: 50%;
+  bottom: calc(var(--edge) + 5.2em);
+  transform: translateX(-50%);
+  width: min(34em, 86vw);
+  padding: 1.2em 1.5em 1.3em;
+  border-radius: 1.4em;
+  text-align: center;
+  display: grid;
+  gap: 0.35em;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(4, 6, 11, 0.82) 0%,
+    rgba(4, 6, 11, 0.6) 55%,
+    transparent 75%
+  );
+}
+
+.room-empty .display {
+  font-size: 2.3em;
+}
+
+.room-empty .display em {
+  color: var(--ink-2);
+}
+
+.room-empty p:last-child {
+  font-size: 0.95em;
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------- sheet */
+
+.sheet {
+  position: absolute;
+  top: var(--edge);
+  right: var(--edge);
+  bottom: var(--edge);
+  width: min(27rem, calc(100vw - 2 * var(--edge)));
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+  background: rgba(9, 12, 21, 0.9);
+  box-shadow: 0 2rem 6rem -1rem rgba(0, 0, 0, 0.9);
+  animation: sheet-in 0.5s var(--ease);
+  z-index: 3;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(2rem);
+  }
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.1rem 1rem 0.9rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet-head h2 {
+  font-size: 1.7rem;
+}
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.4rem 1.5rem 1.6rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.room.has-sheet .room-stats,
+.room.has-sheet .room-join {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* -------------------------------------------------------------------- feed */
+
+.feed {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.feed-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.filter {
+  --k: var(--ink);
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.filter .num {
+  margin-left: 0.3em;
+  color: var(--ink-3);
+}
+
+.filter-kudos {
+  --k: var(--kudos);
+}
+
+.filter-friction {
+  --k: var(--friction);
+}
+
+.filter-promise {
+  --k: var(--promise);
+}
+
+.filter:hover {
+  border-color: var(--line-strong);
+}
+
+.filter[aria-pressed="true"] {
+  border-color: var(--k);
+  background: color-mix(in srgb, var(--k) 14%, transparent);
+  color: var(--ink);
+}
+
+.feed-list {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.feed-item {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.feed-item .quote blockquote {
+  font-size: 1.15rem;
+}
+
+.feed-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 1.9rem;
+  padding: 0 0.3rem;
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+.feed-remove {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  color: var(--ink-3);
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+
+.feed-remove:hover {
+  color: var(--friction);
+  background: rgba(255, 84, 104, 0.12);
+}
+
+.feed-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  color: var(--ink-2);
+}
+
+.link,
+.link-danger {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link-danger {
+  color: var(--friction);
+}
+
+.feed-empty {
+  padding: 2rem 0;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+/* ----------------------------------------------------------------- reading */
+
+.reading {
+  position: absolute;
+  left: var(--edge);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(34em, 44vw);
+  display: grid;
+  gap: 1em;
+  animation: chapter-in 0.8s var(--ease) both;
+}
+
+.reading-line {
+  font-size: clamp(2.4em, 4.6vw, 5em);
+  animation: chapter-in 0.6s var(--ease) both;
+}
+
+.reading-dots::after {
+  content: "";
+  animation: dots 1.4s steps(4, end) infinite;
+}
+
+@keyframes dots {
+  0% {
+    content: "";
+  }
+  25% {
+    content: ".";
+  }
+  50% {
+    content: "..";
+  }
+  75% {
+    content: "...";
+  }
+}
+
+.reading-note {
+  color: var(--ink-3);
+}
+
+/* ------------------------------------------------------------------ splash */
+
+.room-splash {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------- small screens */
+
+@media (max-width: 900px), (max-aspect-ratio: 20 / 21) {
+  .room {
+    font-size: 14px;
+  }
+
+  .room-legend,
+  .legend-kinds {
+    display: none;
+  }
+
+  .room-mark {
+    margin-bottom: 0.3em;
+  }
+
+  .room-org {
+    font-size: 2.1em;
+  }
+
+  .room-stats {
+    gap: 0.6em;
+  }
+
+  .figures {
+    gap: 1.4em;
+  }
+
+  .figure dd {
+    font-size: 2.6em;
+  }
+
+  .meter {
+    display: none;
+  }
+
+  .room-join {
+    left: var(--edge);
+    right: var(--edge);
+    bottom: calc(var(--edge) + 7.2em);
+    padding: 0.6em 1em 0.6em 0.6em;
+  }
+
+  .qr {
+    width: 4.6em;
+    height: 4.6em;
+    padding: 0.35em;
+  }
+
+  .join-code-big {
+    font-size: 1.4em;
+  }
+
+  .dock {
+    max-width: 100%;
+  }
+
+  .dock-label,
+  .dock-fullscreen,
+  .dock-divider {
+    display: none;
+  }
+
+  .toast-slot {
+    position: absolute;
+    bottom: calc(100% + 0.8em);
+    left: 0;
+  }
+
+  .sheet {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: 88dvh;
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
+    animation-name: sheet-up;
+  }
+
+  .reading {
+    top: auto;
+    bottom: 12%;
+    transform: none;
+    width: calc(100vw - 2 * var(--edge));
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(2rem);
+  }
+}
+
+@media (max-height: 620px) and (min-width: 901px) {
+  .legend-kinds {
+    display: none;
+  }
+}
+
+/* On a phone the code is typed or shared, not scanned: a slim strip is enough. */
+@media (max-width: 560px) {
+  .qr,
+  .join-how {
+    display: none;
+  }
+
+  .room-join {
+    padding: 0.7em 1.1em;
+  }
+
+  .join-text {
+    width: 100%;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 1em;
+  }
+
+  .join-text .eyebrow {
+    grid-column: 1;
+  }
+
+  .join-url {
+    grid-column: 1;
+  }
+
+  .join-code-big {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
+}

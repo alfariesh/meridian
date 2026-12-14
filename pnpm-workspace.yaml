@@ -1,0 +1,8 @@
+packages:
+  - .
+allowBuilds:
+  esbuild: true
+  "@parcel/watcher": true
+  sharp: true
+  netlify-cli: set this to true or false
+  unix-dgram: set this to true or false

@@ -1,0 +1,12 @@
+[build]
+  command = "pnpm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# Single-page app: every non-file, non-function path serves the shell.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
