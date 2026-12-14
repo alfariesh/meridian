@@ -33,10 +33,11 @@ const DEFAULT_MODEL = "claude-haiku-5-5";
 const SHOWCASE_MODEL = "claude-opus-5-5";
 /**
  * A synchronous Netlify Function is stopped after 30 seconds, and a stopped
- * function returns a bare 502. The model gets 22 of them, which leaves time to
- * read the room before the call and to store the computed story if it runs out.
+ * function returns a bare 502. The model gets 26 of them: reading the room
+ * before the call and storing the story after it take under a second, so the
+ * computed story can still be stored if the model runs out of time.
  */
-const REQUEST_TIMEOUT_MS = 22_000;
+const REQUEST_TIMEOUT_MS = 26_000;
 
 export function recapModel(showcase = false): string {
   const configured = Netlify.env.get(showcase ? "MERIDIAN_SHOWCASE_MODEL" : "MERIDIAN_MODEL")?.trim();
