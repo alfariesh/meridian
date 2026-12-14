@@ -31,7 +31,12 @@ const DEFAULT_MODEL = "claude-haiku-5-5";
  * served to every visitor afterwards, so it can afford the strongest model.
  */
 const SHOWCASE_MODEL = "claude-opus-5-5";
-const REQUEST_TIMEOUT_MS = 50_000;
+/**
+ * A synchronous Netlify Function is stopped after 30 seconds, and a stopped
+ * function returns a bare 502. The model gets 22 of them, which leaves time to
+ * read the room before the call and to store the computed story if it runs out.
+ */
+const REQUEST_TIMEOUT_MS = 22_000;
 
 export function recapModel(showcase = false): string {
   const configured = Netlify.env.get(showcase ? "MERIDIAN_SHOWCASE_MODEL" : "MERIDIAN_MODEL")?.trim();
@@ -347,8 +352,8 @@ export type RecapOutcome =
 export async function writeRecapWithAI(room: Room, signals: Signal[], model: string): Promise<RecapOutcome> {
   const stats = computeStats(room.divisions, signals);
   const themeCount = stats.total >= 12 ? 3 : 2;
-  // The small model thinks quickly, so it gets more room to; the large one stays inside the function's time limit.
-  const effort = model.includes("haiku") ? "medium" : "low";
+  // Low effort keeps a full room's story inside the function's time limit: at medium, Haiku took over 30 seconds for 48 signals.
+  const effort = "low";
 
   try {
     const client = new Anthropic({ timeout: REQUEST_TIMEOUT_MS, maxRetries: 0 });
