@@ -64,9 +64,24 @@ export function Landing() {
           divisions={DEMO_DIVISIONS}
           framing={framing}
           interactive
+          // Upright phones show only the top of the planet, under the copy, so the names would crowd it.
+          labels={!viewport.portrait}
           onReady={onReady}
         />
         <div className="hero-shade" aria-hidden="true" />
+
+        <div className="hero-key">
+          <p className="eyebrow">Sample planet · Halcyon Roasters</p>
+          <p className="hero-key-text">Each continent is a team. Each arc is a signal between two of them.</p>
+          <ul className="hero-key-kinds">
+            {(["kudos", "friction", "promise"] as const).map((kind) => (
+              <li key={kind}>
+                <span className={`kind-line kind-line-${kind}`} aria-hidden="true" />
+                {kind[0].toUpperCase() + kind.slice(1)}
+              </li>
+            ))}
+          </ul>
+        </div>
 
         <header className="topbar">
           <Link href="/" className="wordmark" aria-label="Meridian home">

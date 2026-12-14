@@ -39,6 +39,52 @@
     linear-gradient(0deg, var(--bg) 0%, rgba(4, 6, 11, 0) 12%);
 }
 
+/* A small key for the planet, set under its lower-left edge on wide screens. */
+.hero-key {
+  display: none;
+  position: absolute;
+  bottom: clamp(1.25rem, 3.5vh, 2.25rem);
+  /* The planet is centred at 74.5% of the width; the key ends just inside its lower-left edge. */
+  right: calc(25.5% + 14vh);
+  width: 18.5rem;
+  flex-direction: column;
+  gap: 0.45rem;
+  pointer-events: none;
+}
+
+.hero-key-text {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+  text-shadow: 0 0 12px rgba(0, 0, 0, 0.9);
+}
+
+.hero-key-kinds {
+  display: flex;
+  gap: 1.1rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+.hero-key-kinds li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hero-key-kinds .kind-line {
+  width: 1.6rem;
+}
+
+@media (min-aspect-ratio: 20 / 21) and (min-width: 1240px) and (min-height: 600px) {
+  .hero-key {
+    display: flex;
+  }
+}
+
 .topbar {
   display: flex;
   align-items: center;
