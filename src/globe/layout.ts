@@ -120,6 +120,37 @@ export function fibonacciSphere(count: number): Vec3[] {
   return points;
 }
 
+export interface GridPoint {
+  p: Vec3;
+  row: number;
+  col: number;
+}
+
+/**
+ * Dots in rows of latitude, `spacing` radians apart in both directions: the
+ * classic dotted globe. Every row holds an even number of dots so that taking
+ * every other dot never puts two neighbours side by side at the seam.
+ */
+export function latitudeGrid(spacing: number): GridPoint[] {
+  const rows = Math.max(2, Math.round(Math.PI / spacing));
+  const points: GridPoint[] = [];
+  for (let row = 0; row < rows; row++) {
+    const lat = -Math.PI / 2 + ((row + 0.5) * Math.PI) / rows;
+    const count = Math.max(2, 2 * Math.round((Math.PI * Math.cos(lat)) / spacing));
+    // Alternate rows shift by half a step so the dots sit in a soft hex pattern.
+    const offset = (row % 2) * 0.5;
+    for (let col = 0; col < count; col++) {
+      const lon = ((col + offset) / count) * 2 * Math.PI;
+      points.push({
+        p: [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)],
+        row,
+        col,
+      });
+    }
+  }
+  return points;
+}
+
 /**
  * The path of an arc from a to b: a great circle lifted off the surface,
  * higher the further it travels, and bent slightly sideways so several arcs

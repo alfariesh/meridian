@@ -10,11 +10,13 @@ import {
   add,
   arcPath,
   clamp,
+  angleBetween,
   continentAt,
-  fibonacciSphere,
   hash01,
+  latitudeGrid,
   layoutContinents,
   normalize,
+  scale as scaleVec,
   shortestTurn,
   toLatLon,
   type Continent,
@@ -29,6 +31,7 @@ import {
   BEACON_VERTEX,
   CORE_FRAGMENT,
   CORE_VERTEX,
+  DISC,
   DOTS_FRAGMENT,
   DOTS_VERTEX,
   MAX_DIVISIONS,
@@ -110,6 +113,12 @@ const KIND_INDEX: Record<Kind, number> = { kudos: 0, friction: 1, promise: 2 };
 const FORWARD = new THREE.Vector3(0, 0, 1);
 
 const vec = (v: Vec3) => new THREE.Vector3(v[0], v[1], v[2]);
+const DEG = Math.PI / 180;
+/** smoothstep(edge0, edge1, x), as in GLSL. */
+function smooth(edge0: number, edge1: number, x: number) {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
 
 export class Globe {
   private readonly container: HTMLElement;
@@ -136,6 +145,8 @@ export class Globe {
   /** 0 hides the surface, 1 shows it. intro() animates it from 0. */
   private readonly reveal = { value: 1 };
   private readonly dotSize = { value: 1 };
+  /** Planet radius in pixels times the camera's distance to the surface. */
+  private readonly dotScale = { value: 1 };
   private readonly ocean = { value: 1 };
   private readonly focus: { value: number[] } = { value: new Array(MAX_DIVISIONS).fill(1) };
 
@@ -168,6 +179,8 @@ export class Globe {
   private held = false;
   private dragging = false;
   private velocity = 0;
+  /** Idle turning speed, eased so the planet never starts or stops with a jolt. */
+  private spinRate = SPIN_SPEED;
   private lastPointer = { x: 0, y: 0 };
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -224,7 +237,7 @@ export class Globe {
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.5, 0.5, 0.24);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.45, 0.42);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
 
@@ -400,33 +413,65 @@ export class Globe {
     );
     this.spin.add(this.core);
 
-    // Dots: an even field over the sphere, coloured where a continent claims it.
-    const count = this.container.clientWidth < 720 ? 9000 : 15000;
-    const points = fibonacciSphere(count);
+    // Dots: rows of latitude over the whole sphere. Every point gets a small
+    // dot; on land, every other point of every other row also carries a main
+    // dot, so continents read as a clear pattern of larger lights with fine
+    // dust between them, and nothing overlaps.
+    const spacing = (this.container.clientWidth < 720 ? 2.1 : 1.5) * DEG;
+    const grid = latitudeGrid(spacing);
+    const count = grid.length;
     const positions = new Float32Array(count * 3);
     const dotColors = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
     const phases = new Float32Array(count);
     const owners = new Float32Array(count);
+    const depths = new Float32Array(count);
+    const kinds = new Float32Array(count);
     const landing: Array<Array<{ p: Vec3; depth: number }>> = this.divisions.map(() => []);
-    const oceanColor = new THREE.Color("#22365C");
+    const oceanColor = new THREE.Color("#5D7099");
+    const tint = new THREE.Color();
+    const sprite = (disc: number) => (disc * spacing) / DISC;
 
-    points.forEach((p, i) => {
-      positions.set(p, i * 3);
-      phases[i] = hash01(i, 11);
+    grid.forEach(({ p, row, col }, i) => {
+      phases[i] = 0.62 * (0.5 - 0.5 * p[1]) + 0.38 * hash01(i, 11);
       const land = continentAt(p, this.continents);
       if (land) {
         const color = colors[land.index];
-        const shade = 0.72 + 0.5 * land.depth;
-        dotColors.set([color.r * shade, color.g * shade, color.b * shade], i * 3);
-        sizes[i] = 0.95 + 0.55 * hash01(i, 12) + 0.35 * land.depth;
         owners[i] = land.index;
-        landing[land.index].push({ p, depth: land.depth });
-      } else {
-        dotColors.set([oceanColor.r, oceanColor.g, oceanColor.b], i * 3);
-        sizes[i] = 0.5 + 0.25 * hash01(i, 13);
-        owners[i] = -1;
+        depths[i] = land.depth;
+        if (row % 2 === 0 && col % 2 === 0) {
+          const shade = 0.78 + 0.32 * land.depth;
+          dotColors.set([color.r * shade, color.g * shade, color.b * shade], i * 3);
+          sizes[i] = sprite(0.62 * (0.75 + 0.35 * Math.min(land.depth * 1.6, 1)));
+          kinds[i] = 2;
+          positions.set(scaleVec(p, 1.002), i * 3);
+          landing[land.index].push({ p, depth: land.depth });
+        } else {
+          dotColors.set([color.r * 0.4, color.g * 0.4, color.b * 0.4], i * 3);
+          sizes[i] = sprite(0.3);
+          kinds[i] = 1;
+          positions.set(p, i * 3);
+        }
+        return;
       }
+
+      // Ocean: grey-blue, picking up the colour of any continent nearby.
+      tint.copy(oceanColor);
+      let pull = 0;
+      for (const c of this.continents) {
+        const weight = smooth(c.radius * 2.1, c.radius * 0.9, angleBetween(p, c.center));
+        if (weight > pull) {
+          pull = weight;
+          tint.copy(oceanColor).lerp(colors[c.index], 0.75 * weight);
+        }
+      }
+      const shade = 0.28 + 0.34 * pull;
+      dotColors.set([tint.r * shade, tint.g * shade, tint.b * shade], i * 3);
+      sizes[i] = sprite(0.24 + 0.06 * pull);
+      owners[i] = -1;
+      depths[i] = 0;
+      kinds[i] = 0;
+      positions.set(p, i * 3);
     });
     this.landing = landing.map((list) => list.sort((a, b) => b.depth - a.depth).map((d) => d.p));
 
@@ -436,6 +481,8 @@ export class Globe {
     geometry.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
     geometry.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
     geometry.setAttribute("aDivision", new THREE.BufferAttribute(owners, 1));
+    geometry.setAttribute("aDepth", new THREE.BufferAttribute(depths, 1));
+    geometry.setAttribute("aKind", new THREE.BufferAttribute(kinds, 1));
     this.dots = new THREE.Points(
       geometry,
       new THREE.ShaderMaterial({
@@ -443,7 +490,7 @@ export class Globe {
         fragmentShader: DOTS_FRAGMENT,
         uniforms: {
           uTime: this.time,
-          uSize: this.dotSize,
+          uDotScale: this.dotScale,
           uReveal: this.reveal,
           uOcean: this.ocean,
           uFocus: this.focus,
@@ -960,6 +1007,7 @@ export class Globe {
     // never vanish on a small planet.
     const planetPixels = (this.frameState.scale / visibleHeight) * pixelHeight;
     this.dotSize.value = Math.max(planetPixels * 0.078, 6 * this.renderer.getPixelRatio());
+    this.dotScale.value = planetPixels * (CAMERA_DISTANCE - this.frameState.scale);
   }
 
   private resize() {
@@ -1021,13 +1069,13 @@ export class Globe {
     this.time.value += dt;
     const t = this.time.value;
 
+    const idle = this.spinning && !this.held && !this.dragging && !this.reducedMotion;
+    this.spinRate += ((idle ? SPIN_SPEED : 0) - this.spinRate) * (1 - Math.exp(-dt * 1.4));
     if (!this.dragging) {
-      if (Math.abs(this.velocity) > 0.001) {
-        this.state.yaw += this.velocity * dt;
-        this.velocity *= Math.pow(0.04, dt);
-      } else if (this.spinning && !this.held && !this.reducedMotion) {
-        this.state.yaw += SPIN_SPEED * dt;
-      }
+      // A flick coasts out and hands over to the idle spin without a seam.
+      this.state.yaw += (this.velocity + this.spinRate) * dt;
+      this.velocity *= Math.pow(0.08, dt);
+      if (Math.abs(this.velocity) < 0.0005) this.velocity = 0;
     }
 
     // A held planet still breathes a little so the screen never looks frozen.

@@ -6,6 +6,7 @@ import {
   fibonacciSphere,
   fromLatLon,
   hash01,
+  latitudeGrid,
   layoutContinents,
   length,
   shortestTurn,
@@ -25,6 +26,27 @@ describe("coordinates", () => {
 
   it("puts every point on the unit sphere", () => {
     for (const p of fibonacciSphere(200)) expect(close(length(p), 1)).toBe(true);
+  });
+
+  it("lays the dot grid in evenly spaced rows of latitude", () => {
+    const spacing = (2 * Math.PI) / 180;
+    const grid = latitudeGrid(spacing);
+    const rows = new Map<number, Vec3[]>();
+    for (const { p, row } of grid) {
+      expect(close(length(p), 1)).toBe(true);
+      rows.set(row, [...(rows.get(row) ?? []), p]);
+    }
+    expect(rows.size).toBe(90);
+    for (const points of rows.values()) {
+      // An even count, so every other dot never doubles up at the seam.
+      expect(points.length % 2).toBe(0);
+      // Neighbours along a row sit about one spacing apart, except near the poles.
+      if (Math.abs(points[0][1]) < 0.9) {
+        const gap = angleBetween(points[0], points[1]);
+        expect(gap).toBeGreaterThan(spacing * 0.85);
+        expect(gap).toBeLessThan(spacing * 1.15);
+      }
+    }
   });
 
   it("interpolates along the great circle", () => {
@@ -78,6 +100,21 @@ describe("continents", () => {
         if (hit) land[hit.index]++;
       }
       for (const dots of land) expect(dots).toBeGreaterThan(80);
+    }
+  });
+
+  it("gives every division enough main dots for arcs to land on, even on a phone", () => {
+    // Main dots are every other point of every other row, as in Globe.setDivisions.
+    const spacing = (2.1 * Math.PI) / 180;
+    const main = latitudeGrid(spacing).filter(({ row, col }) => row % 2 === 0 && col % 2 === 0);
+    for (const count of [3, 6, 10]) {
+      const continents = layoutContinents(count);
+      const land = new Array<number>(count).fill(0);
+      for (const { p } of main) {
+        const hit = continentAt(p, continents);
+        if (hit) land[hit.index]++;
+      }
+      for (const dots of land) expect(dots).toBeGreaterThan(20);
     }
   });
 });

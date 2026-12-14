@@ -2,6 +2,9 @@
 
 export const MAX_DIVISIONS = 10;
 
+/** Visible disc of a surface dot, as a fraction of its sprite. */
+export const DISC = 0.6;
+
 /** The dark body of the planet: continent glow, rim light, and a soft day side. */
 export const CORE_VERTEX = /* glsl */ `
   varying vec3 vObject;
@@ -34,12 +37,14 @@ export const CORE_FRAGMENT = /* glsl */ `
     for (int i = 0; i < ${MAX_DIVISIONS}; i++) {
       if (i >= uCount) break;
       float angle = acos(clamp(dot(p, uCenters[i]), -1.0, 1.0));
-      float glow = smoothstep(uRadii[i] * 1.55, 0.0, angle);
-      color += uColors[i] * glow * glow * 0.075 * uFocus[i] * day * uReveal;
+      float glow = smoothstep(uRadii[i] * 2.3, 0.0, angle);
+      color += uColors[i] * glow * glow * 0.085 * uFocus[i] * day * uReveal;
     }
 
-    float rim = pow(1.0 - max(n.z, 0.0), 3.2);
-    color += vec3(0.04, 0.14, 0.4) * rim * 0.6;
+    float edge = 1.0 - max(n.z, 0.0);
+    color += vec3(0.04, 0.15, 0.45) * pow(edge, 3.0) * 0.7;
+    // A thin bright line right at the silhouette.
+    color += vec3(0.12, 0.38, 1.0) * pow(edge, 12.0) * 0.55;
 
     gl_FragColor = vec4(color, 1.0);
   }
@@ -70,33 +75,66 @@ export const ATMOSPHERE_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** The dot field that makes up oceans and continents. */
+/**
+ * The dot field that makes up oceans and continents.
+ *
+ * aSize is the dot's sprite diameter in planet radii, so uDotScale (planet
+ * radius in pixels times the camera distance to the surface) turns it into
+ * pixels. The visible disc is DISC of the sprite; the rest is room for a halo.
+ *   aKind 0  ocean dot, tinted by the continents nearby
+ *   aKind 1  small dot on land, between the main ones
+ *   aKind 2  main dot of a continent
+ */
 export const DOTS_VERTEX = /* glsl */ `
   attribute vec3 aColor;
   attribute float aSize;
   attribute float aPhase;
   attribute float aDivision;
+  attribute float aDepth;
+  attribute float aKind;
   uniform float uTime;
-  uniform float uSize;
+  uniform float uDotScale;
   uniform float uReveal;
   uniform float uOcean;
   uniform float uFocus[${MAX_DIVISIONS}];
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vPixels;
+  varying float vHalo;
 
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vec3 n = normalize(normalMatrix * position);
-    float day = 0.42 + 0.58 * clamp(dot(n, normalize(vec3(-0.5, 0.45, 0.75))), 0.0, 1.0);
-    float twinkle = 0.8 + 0.2 * sin(uTime * 1.25 + aPhase * 6.2831);
+    float facing = n.z;
+    float day = 0.55 + 0.45 * clamp(dot(n, normalize(vec3(-0.5, 0.45, 0.75))), 0.0, 1.0);
     bool land = aDivision >= 0.0;
     float focus = land ? uFocus[int(aDivision + 0.5)] : uOcean;
-    float reveal = smoothstep(aPhase * 0.7, aPhase * 0.7 + 0.3, uReveal);
-    float limb = smoothstep(-0.02, 0.3, n.z);
 
-    vColor = aColor * day * (land ? twinkle : 1.0);
-    vAlpha = focus * reveal * limb * (land ? 1.0 : 0.3);
-    gl_PointSize = aSize * uSize * reveal / -mv.z;
+    // The surface fills in from the top down, with a little jitter.
+    float reveal = smoothstep(aPhase * 0.72, aPhase * 0.72 + 0.28, uReveal);
+
+    // One slow band of light sweeps the whole planet, and on land soft rings
+    // travel out from each continent's centre. Both move every dot together,
+    // so the surface feels alive without random flicker.
+    float sweep = 0.5 + 0.5 * sin(uTime * 0.55 - dot(position, vec3(0.8, 0.35, 0.5)) * 5.0);
+    float ripple = 0.5 + 0.5 * sin(uTime * 1.3 + aDepth * 10.0);
+    float glow = land
+      ? 0.78 + 0.16 * sweep + 0.22 * ripple * smoothstep(0.0, 0.5, aDepth)
+      : 0.8 + 0.3 * sweep;
+
+    // Dots shrink and fade towards the rim, the way a real grid foreshortens.
+    float limb = smoothstep(0.0, 0.42, facing);
+    float perspective = mix(0.3, 1.0, smoothstep(0.0, 0.75, facing));
+
+    float pixels = aSize * uDotScale * perspective * mix(0.4, 1.0, reveal) / -mv.z;
+    gl_PointSize = max(pixels, 1.5);
+    vPixels = gl_PointSize;
+    // Points thinner than a pixel shimmer as they move; fade them instead.
+    float tiny = clamp(pixels * ${DISC.toFixed(2)} / 1.4, 0.0, 1.0);
+
+    vColor = aColor * day * glow;
+    vAlpha = focus * reveal * limb * tiny;
+    vHalo = aKind > 1.5 ? 0.3 : 0.0;
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -104,10 +142,17 @@ export const DOTS_VERTEX = /* glsl */ `
 export const DOTS_FRAGMENT = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vPixels;
+  varying float vHalo;
   void main() {
-    float d = length(gl_PointCoord - 0.5);
-    float disc = smoothstep(0.5, 0.2, d);
-    gl_FragColor = vec4(vColor * disc * vAlpha, 1.0);
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    if (d > 1.0) discard;
+    // A crisp disc with a one-pixel anti-aliased edge, at any size.
+    float aa = 1.6 / vPixels;
+    float disc = 1.0 - smoothstep(${DISC.toFixed(2)} - aa, ${DISC.toFixed(2)} + aa, d);
+    float halo = pow(1.0 - d, 2.2) * vHalo;
+    vec3 core = mix(vColor, vColor * 1.25 + 0.06, smoothstep(0.35, 0.0, d) * vHalo);
+    gl_FragColor = vec4((core * disc + vColor * halo) * vAlpha, 1.0);
   }
 `;
 
